@@ -29,15 +29,20 @@ class HandleInertiaRequests extends Middleware
     /**
      * Define the props that are shared by default.
      *
+     * Every shared prop is sent to the browser on every response. Only
+     * share explicit, non-sensitive values here: never full models,
+     * configuration arrays, secrets, or guest/minor personal data.
+     * Keep resources/js/types/inertia.d.ts in sync with this list.
+     *
      * @see https://inertiajs.com/shared-data
      *
-     * @return array<string, mixed>
+     * @return array{errors: mixed, appName: string}
      */
     public function share(Request $request): array
     {
         return [
             ...parent::share($request),
-            //
+            'appName' => (string) config('app.name'),
         ];
     }
 }

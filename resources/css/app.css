@@ -3,7 +3,102 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Documentación de agentes y skills: no forma parte de la interfaz. */
+@source not '../../.claude';
+@source not '../../.agents';
+@source not '../../{README,AGENTS,CLAUDE}.md';
+
+/*
+|--------------------------------------------------------------------------
+| Identidad provisional de la plataforma
+|--------------------------------------------------------------------------
+|
+| Paleta y tipografías de Magic Invitations (no de un evento concreto).
+| Las plantillas temáticas de cada evento definirán sus propios tokens
+| en fases posteriores sin modificar estos valores base.
+|
+*/
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Cormorant Garamond', ui-serif, Georgia, 'Times New Roman', serif;
+
+    --color-forest-950: #0c1a12;
+    --color-forest-900: #14281d;
+    --color-forest-800: #1d3a2a;
+    --color-forest-700: #2a5039;
+
+    --color-gold-300: #ecd49a;
+    --color-gold-400: #dcb866;
+    --color-gold-500: #c9a24a;
+    --color-gold-600: #a9853a;
+
+    --color-ivory-50: #fdfaf2;
+    --color-ivory-100: #f8f3e6;
+    --color-ivory-200: #efe6cf;
+
+    --animate-float: float 7s ease-in-out infinite;
+    --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-shimmer: shimmer 5s ease-in-out infinite;
+
+    @keyframes float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-8px);
+        }
+    }
+
+    @keyframes fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes shimmer {
+        0%,
+        100% {
+            opacity: 0.55;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    body {
+        @apply min-h-dvh overflow-x-hidden bg-forest-950 font-sans text-ivory-100;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-4 outline-gold-400;
+    }
+
+    ::selection {
+        @apply bg-gold-500 text-forest-950;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
