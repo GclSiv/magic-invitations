@@ -41,13 +41,14 @@ test('shared props only expose the explicit public allowlist', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->component('Public/Home')
         ->where('appName', config('app.name'))
+        ->where('canAccessAdmin', false)
         ->has('errors')
         ->missing('auth')
         ->missing('config')
         ->missing('env')
     );
 
-    expect(array_keys($response->inertiaProps()))->toEqualCanonicalizing(['errors', 'appName']);
+    expect(array_keys($response->inertiaProps()))->toEqualCanonicalizing(['errors', 'appName', 'canAccessAdmin']);
 });
 
 test('the home page does not leak application secrets', function () {

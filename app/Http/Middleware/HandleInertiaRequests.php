@@ -34,6 +34,10 @@ class HandleInertiaRequests extends Middleware
      * configuration arrays, secrets, or guest/minor personal data.
      * Keep resources/js/types/inertia.d.ts in sync with this list.
      *
+     * The authenticated user is NOT shared here: the admin area adds a
+     * minimal `auth` prop through App\Http\Middleware\ShareAuthenticatedUser,
+     * so public pages never receive administrative data.
+     *
      * @see https://inertiajs.com/shared-data
      *
      * @return array{errors: mixed, appName: string}

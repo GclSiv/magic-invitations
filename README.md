@@ -2,7 +2,7 @@
 
 Plataforma de invitaciones digitales interactivas, personalizables y administrables, pensada para compartirse principalmente por WhatsApp y optimizada para dispositivos móviles.
 
-> **Estado actual: fase CORE-01 (fundación técnica).** Solo existe la integración Laravel + Inertia + Vue + TypeScript y una página pública de validación. Ninguna funcionalidad de eventos, invitados, confirmaciones ni administración está implementada todavía.
+> **Estado actual: fase CORE-02 (autenticación, autorización y seguridad).** Existen la fundación técnica de CORE-01, el acceso administrativo con sesiones, roles globales, recuperación de contraseña y un panel provisional. Ninguna funcionalidad de eventos, invitados, confirmaciones ni gestión de usuarios está implementada todavía.
 
 ## Stack tecnológico
 
@@ -79,6 +79,51 @@ APP_FALLBACK_LOCALE=es
 | `npm run type-check` | Verificación de tipos con `vue-tsc --noEmit` |
 | `vendor/bin/pint --dirty` | Formato de código PHP |
 | `php artisan route:list` | Listado de rutas |
+| `php artisan magic:create-super-admin` | Crea interactivamente una cuenta nueva de superadministrador |
+
+## Autenticación y autorización (CORE-02)
+
+### Acceso administrativo
+
+- Sesiones con el guard `web` de Laravel (sin JWT ni tokens personales). No existe registro público.
+- Rutas: `GET /login`, `POST /login`, `POST /logout` (nunca por GET), `GET /admin` (`admin.dashboard`).
+- El correo se normaliza (minúsculas, sin espacios) al guardar, iniciar sesión y recuperar contraseña.
+- Tras un acceso correcto se regenera la sesión y se registra `last_login_at`. Las credenciales incorrectas, los correos inexistentes y las cuentas inactivas reciben el mismo mensaje genérico.
+- Límite de **5 intentos fallidos por minuto** por combinación de correo e IP; un acceso correcto limpia el contador.
+- El cierre de sesión invalida la sesión, regenera el token CSRF y redirige a `/login`.
+- El middleware `EnsureAccountIsActive` revisa en cada solicitud administrativa que la cuenta siga activa; si no, cierra la sesión (incluida la de "recordar sesión") y redirige al login con un aviso genérico. `auth.session` cierra las sesiones cuya contraseña cambió.
+
+### Roles y capacidades
+
+Roles globales (`App\Enums\UserRole`, columna `users.role`): `super_admin`, `organizer`, `collaborator`, `receptionist`. Las cuentas existentes y las creadas sin rol explícito reciben `collaborator`, que no concede acceso administrativo. `role`, `is_active` y `last_login_at` no son asignables masivamente.
+
+Capacidades (Gates definidos en `AppServiceProvider` a partir de `App\Enums\Ability`; todas exigen cuenta activa y no se usa `Gate::before`):
+
+| Capacidad | super_admin | organizer | collaborator | receptionist |
+| --- | --- | --- | --- | --- |
+| `access-admin` | ✔ | ✔ | — | — |
+| `manage-platform` | ✔ | — | — | — |
+| `manage-own-events` | ✔ | ✔ | — | — |
+| `collaborate-on-events` | ✔ | — | — | — |
+| `validate-event-passes` | ✔ | — | — | — |
+
+Colaboración y recepción dependerán de asignaciones por evento que todavía no existen; hasta entonces no reciben permisos efectivos. Un usuario autenticado sin `access-admin` recibe una página 403 con opción de cerrar sesión.
+
+### Primer superadministrador
+
+```powershell
+php artisan magic:create-super-admin
+```
+
+Solicita nombre, correo, contraseña y confirmación (entradas ocultas; nunca como argumento). Valida la política de contraseñas, rechaza correos ya registrados (no modifica ni eleva cuentas existentes) y en producción pide confirmación explícita. No existen credenciales predeterminadas.
+
+### Recuperación de contraseña
+
+- Rutas: `GET|POST /forgot-password`, `GET /reset-password/{token}` (`password.reset`), `POST /reset-password`.
+- Usa el Password Broker de Laravel: tokens con vencimiento de 60 minutos, de un solo uso, solo para cuentas activas y con respuesta pública idéntica exista o no la cuenta. Solicitudes limitadas (5/min por correo e IP, 20/min por IP).
+- Política de contraseñas: mínimo 12 caracteres, frases permitidas y máximo 72 bytes con bcrypt (se rechaza en lugar de truncar en silencio).
+- Al restablecer: se rota `remember_token`, se revocan las sesiones previas y se emite `PasswordReset`.
+- **Correo pendiente:** en local `MAIL_MAILER=log` (los enlaces quedan en `storage/logs`). La configuración SMTP real queda pendiente para producción.
 
 ## Pruebas
 
@@ -86,11 +131,18 @@ APP_FALLBACK_LOCALE=es
 php artisan test
 ```
 
+Suite aislada contra MySQL (solo `magic_invitations_test`):
+
+```powershell
+vendor/bin/pest -c phpunit.mysql.xml
+```
+
 ### Desarrollo vs. pruebas
 
 - **Desarrollo:** base MySQL `magic_invitations` (definida en `.env`).
 - **Pruebas:** `phpunit.xml` fuerza SQLite en memoria (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`), por lo que las pruebas nunca tocan la base de desarrollo.
-- Si en algún momento se requieren pruebas contra MySQL, usar **exclusivamente** la base `magic_invitations_test` y verificar la conexión efectiva antes de ejecutar. Nunca ejecutar pruebas, `migrate:fresh` ni `db:wipe` contra `magic_invitations`.
+- **Pruebas MySQL:** `phpunit.mysql.xml` fuerza `DB_CONNECTION=mysql` y `DB_DATABASE=magic_invitations_test`; host, usuario y contraseña se leen del `.env` local (no versionado). Crear antes la base vacía `magic_invitations_test`.
+- **Protección automática:** antes de migrar o limpiar, `Tests\TestCase` comprueba que el entorno sea `testing` y consulta `SELECT DATABASE()`; aborta si la base efectiva no es exactamente `magic_invitations_test` (o SQLite en memoria). Nunca ejecutar pruebas, `migrate:fresh` ni `db:wipe` contra `magic_invitations`.
 
 ## Estructura del frontend
 
@@ -101,11 +153,17 @@ resources/
 └── js/
     ├── app.ts                   # Punto de entrada: Inertia + Vue + Pinia
     ├── components/
-    │   └── shared/              # Componentes reutilizables de la plataforma
+    │   ├── shared/              # Componentes reutilizables de la plataforma
+    │   └── ui/                  # Primitivos de formulario (campos, errores, botón)
     ├── layouts/
-    │   └── PublicLayout.vue     # Layout de páginas públicas
+    │   ├── PublicLayout.vue     # Layout de páginas públicas
+    │   ├── AuthLayout.vue       # Layout de acceso y recuperación
+    │   └── AdminLayout.vue      # Layout administrativo
     ├── pages/
-    │   └── Public/Home.vue      # Página de validación (ruta "home")
+    │   ├── Public/Home.vue      # Página de validación (ruta "home")
+    │   ├── Auth/                # Login, ForgotPassword, ResetPassword
+    │   ├── Admin/Dashboard.vue  # Panel provisional
+    │   └── Errors/Forbidden.vue # Acceso denegado (403)
     └── types/                   # Tipos globales (env de Vite, props compartidas)
 ```
 
@@ -113,12 +171,9 @@ Directorios previstos para fases posteriores (se crearán cuando tengan responsa
 
 | Directorio | Propósito |
 | --- | --- |
-| `components/ui/` | Primitivos de interfaz (botones, campos, diálogos) |
 | `components/invitation/` | Piezas de las invitaciones públicas |
 | `components/admin/` | Piezas del panel administrativo |
-| `pages/Admin/` | Páginas administrativas (requerirán autenticación) |
 | `pages/Invitation/` | Páginas públicas de invitación |
-| `layouts/AdminLayout.vue` | Layout administrativo |
 | `composables/` | Lógica reutilizable con Composition API |
 | `stores/` | Stores de Pinia |
 | `utils/` | Utilidades puras sin dependencia de Vue |
@@ -129,8 +184,9 @@ Directorios previstos para fases posteriores (se crearán cuando tengan responsa
 - **Páginas Inertia** en `resources/js/pages/<Área>/<Página>.vue` (directorio `pages` en minúsculas, áreas y componentes en PascalCase). Respetar mayúsculas y minúsculas exactas: el despliegue en Linux distingue entre ellas.
 - **Componentes** con `<script setup lang="ts">` y Composition API. Alias `@` → `resources/js`.
 - **Carga diferida:** cada página es un chunk independiente (`import.meta.glob` perezoso). Las librerías pesadas (Three.js, TresJS, PixiJS, MediaPipe, GSAP, Howler, confetti) solo deben importarse con `import()` dinámico dentro de la página o componente que las use.
-- **Separación de áreas:** las rutas públicas viven en `routes/web.php` sin autenticación; las futuras rutas administrativas irán en un grupo separado con prefijo y middleware de autenticación y autorización propios.
-- **Props compartidas:** `HandleInertiaRequests::share()` solo expone una lista explícita y no sensible (hoy: `appName` y `errors`). Mantener `resources/js/types/inertia.d.ts` sincronizado. Nunca compartir modelos completos, configuración ni secretos.
+- **Separación de áreas:** las rutas públicas viven en `routes/web.php`; la autenticación en `routes/auth.php` y el área administrativa en `routes/admin.php` (prefijo `/admin`, middleware `auth`, `auth.session`, `EnsureAccountIsActive` y `can:access-admin`). Ambos archivos se cargan desde `web.php` dentro del grupo `web`.
+- **Props compartidas:** `HandleInertiaRequests::share()` solo expone una lista explícita y no sensible (`appName` y `errors`). El área administrativa añade `auth` (`id`, `name`, `role`, `roleLabel` y capacidades) mediante `ShareAuthenticatedUser`; las páginas públicas y de acceso no lo reciben. La portada solo recibe además `canAccessAdmin` (booleano) para mostrar "Iniciar sesión" o "Mi panel". Los avisos de un solo uso viajan como flash de Inertia (`page.flash.status`). Mantener `resources/js/types/inertia.d.ts` sincronizado. Nunca compartir modelos completos, configuración ni secretos.
+- **Traducciones:** `lang/es` contiene solo los mensajes de validación, autenticación y recuperación que usa la aplicación.
 
 ### Privacidad y seguridad
 
@@ -150,4 +206,18 @@ Implementado (CORE-01):
 - Página de validación con identidad provisional de la plataforma, accesible y mobile first.
 - Pruebas Feature de la página principal y de las props compartidas.
 
-Pendiente (fases posteriores): administración de eventos, plantillas, multimedia, invitaciones por familia, confirmaciones, acompañantes, pases QR, libro de deseos, experiencias interactivas, contenido privado y usuarios.
+Implementado (CORE-02):
+
+- Inicio y cierre de sesión administrativa, recuperación de contraseña, roles globales, Gates, middleware de cuenta activa y página 403.
+- Comando `magic:create-super-admin`.
+- Panel administrativo provisional (`/admin`) sin métricas ni módulos.
+- Pruebas Feature por responsabilidad, ejecutables en SQLite en memoria y en MySQL aislado.
+
+Limitaciones actuales:
+
+- El correo SMTP real no está configurado (local usa `log`).
+- No hay gestión de usuarios desde la interfaz: las cuentas adicionales y los cambios de rol se harán en una fase posterior.
+- No existen eventos ni asignaciones por evento; colaboradores y recepcionistas no tienen permisos efectivos.
+- No se verifica la contraseña contra filtraciones públicas (`uncompromised`) para no depender de un servicio externo.
+
+Pendiente (fases posteriores): administración de eventos, usuarios, plantillas, multimedia, invitaciones por familia, confirmaciones, acompañantes, pases QR, libro de deseos, experiencias interactivas y contenido privado.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const currentYear = new Date().getFullYear();
+import BrandFooter from '@/components/shared/BrandFooter.vue';
 </script>
 
 <template>
@@ -20,12 +20,14 @@ const currentYear = new Date().getFullYear();
             />
         </div>
 
+        <header v-if="$slots.header" class="flex justify-end px-4 pt-4 sm:px-6 sm:pt-6">
+            <slot name="header" />
+        </header>
+
         <main id="contenido" tabindex="-1" class="flex flex-1 flex-col focus:outline-none">
             <slot />
         </main>
 
-        <footer class="px-6 pb-8 text-center text-xs tracking-wide text-ivory-200/70">
-            <p>&copy; {{ currentYear }} Magic Invitations</p>
-        </footer>
+        <BrandFooter variant="dark" />
     </div>
 </template>

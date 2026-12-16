@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -7,10 +8,13 @@ use Illuminate\Support\Facades\Route;
 | Rutas públicas
 |--------------------------------------------------------------------------
 |
-| Rutas accesibles sin autenticación. Las futuras rutas administrativas
-| deberán registrarse en un grupo separado con su propio prefijo y
-| middleware de autenticación y autorización.
+| Rutas accesibles sin autenticación. La autenticación vive en
+| routes/auth.php y el área administrativa en routes/admin.php, ambas
+| registradas aquí para conservar el grupo de middleware web.
 |
 */
 
-Route::inertia('/', 'Public/Home')->name('home');
+Route::get('/', HomeController::class)->name('home');
+
+require __DIR__.'/auth.php';
+require __DIR__.'/admin.php';
