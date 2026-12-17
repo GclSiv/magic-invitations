@@ -4,10 +4,15 @@ import { LoaderCircle, LogOut } from '@lucide/vue';
 
 /**
  * Cierra la sesión mediante POST (nunca GET), con protección CSRF.
+ *
+ * Variantes:
+ * - `light` / `dark`: botón con borde (layouts de autenticación).
+ * - `menu`: fila de un menú desplegable del área administrativa.
+ * - `icon`: solo icono, con nombre accesible (perfil de la barra lateral).
  */
 withDefaults(
     defineProps<{
-        variant?: 'light' | 'dark';
+        variant?: 'light' | 'dark' | 'menu' | 'icon';
     }>(),
     {
         variant: 'light',
@@ -28,6 +33,32 @@ function signOut(): void {
 <template>
     <form @submit.prevent="signOut">
         <button
+            v-if="variant === 'icon'"
+            type="submit"
+            :disabled="form.processing"
+            :aria-busy="form.processing"
+            :aria-label="form.processing ? 'Cerrando sesión…' : 'Cerrar sesión'"
+            title="Cerrar sesión"
+            class="inline-flex size-11 shrink-0 items-center justify-center rounded-admin-item text-admin-sidebar-muted transition-colors duration-200 hover:bg-white/6 hover:text-admin-sidebar-active focus-visible:outline-2 disabled:cursor-wait disabled:opacity-80"
+        >
+            <LoaderCircle v-if="form.processing" class="size-4.5 animate-spin" aria-hidden="true" />
+            <LogOut v-else class="size-4.5" aria-hidden="true" />
+        </button>
+
+        <button
+            v-else-if="variant === 'menu'"
+            type="submit"
+            :disabled="form.processing"
+            :aria-busy="form.processing"
+            class="flex min-h-11 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-sm text-admin-warning transition-colors duration-200 hover:bg-admin-hover focus-visible:outline-2 disabled:cursor-wait disabled:opacity-80"
+        >
+            <LoaderCircle v-if="form.processing" class="size-4 animate-spin" aria-hidden="true" />
+            <LogOut v-else class="size-4" aria-hidden="true" />
+            {{ form.processing ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+        </button>
+
+        <button
+            v-else
             type="submit"
             :disabled="form.processing"
             :aria-busy="form.processing"

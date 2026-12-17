@@ -1,56 +1,76 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import AdminBreadcrumbs from '@/components/admin/AdminBreadcrumbs.vue';
+import AdminEventSelector from '@/components/admin/AdminEventSelector.vue';
+import AdminMobileNavigation from '@/components/admin/AdminMobileNavigation.vue';
+import AdminSidebar from '@/components/admin/AdminSidebar.vue';
+import AdminTopbar from '@/components/admin/AdminTopbar.vue';
 import BrandFooter from '@/components/shared/BrandFooter.vue';
-import LogoutButton from '@/components/shared/LogoutButton.vue';
+import { useAdminSidebar } from '@/composables/useAdminSidebar';
+import { useAdminTheme } from '@/composables/useAdminTheme';
+import type { AdminBreadcrumb } from '@/types/admin';
 
 /**
- * Layout del área administrativa provisional.
+ * Layout del área administrativa (ADMIN-01A, referencias D01).
+ *
+ * El tema se aplica con `data-admin-theme` sobre `.admin-shell`, así que
+ * nunca alcanza al login, la portada ni las invitaciones públicas.
  */
-const page = usePage();
-const user = computed(() => page.props.auth?.user);
+withDefaults(
+    defineProps<{
+        breadcrumbs?: AdminBreadcrumb[];
+    }>(),
+    {
+        breadcrumbs: () => [{ label: 'Inicio' }],
+    },
+);
+
+const { resolvedTheme } = useAdminTheme();
+const { isDesktop, isCollapsed, isMobileNavigationOpen } = useAdminSidebar();
 </script>
 
 <template>
-    <div class="flex min-h-dvh flex-col overflow-x-hidden bg-ivory-100 text-forest-900">
+    <div
+        class="admin-shell flex min-h-dvh overflow-x-clip bg-admin-canvas font-sans text-admin-ink antialiased"
+        :data-admin-theme="resolvedTheme"
+    >
         <a
             href="#contenido"
-            class="absolute top-4 left-4 z-50 -translate-y-[200%] rounded-full bg-ivory-50 px-4 py-2 text-sm font-medium text-forest-900 transition-transform focus:translate-y-0"
+            class="fixed top-3 left-3 z-[60] -translate-y-[200%] rounded-full bg-admin-surface px-4 py-2 text-sm font-semibold text-admin-ink shadow-admin-pop ring-1 ring-admin-border-strong transition-transform focus:translate-y-0"
         >
             Saltar al contenido
         </a>
 
-        <header class="border-b border-gold-500/40 bg-forest-900 text-ivory-50">
-            <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-                <div class="flex items-center gap-3">
-                    <span
-                        aria-hidden="true"
-                        class="flex size-10 items-center justify-center rounded-full bg-gold-500 font-display text-xl font-semibold text-forest-950 italic ring-2 ring-gold-300/60"
-                    >
-                        M
-                    </span>
-                    <div class="flex flex-col leading-tight">
-                        <span class="font-display text-xl font-semibold">
-                            Magic <span class="text-gold-400 italic">Invitations</span>
-                        </span>
-                        <span class="text-xs tracking-[0.2em] text-ivory-200/85 uppercase">Administración</span>
-                    </div>
-                </div>
+        <aside
+            id="admin-sidebar"
+            :class="[
+                'sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-admin-sidebar-edge transition-[width] duration-300 ease-out lg:block',
+                isCollapsed ? 'w-[84px]' : 'w-[260px]',
+            ]"
+        >
+            <AdminSidebar :mode="isCollapsed ? 'collapsed' : 'expanded'" />
+        </aside>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <p v-if="user" class="flex flex-col text-right text-sm leading-tight">
-                        <span class="font-semibold">{{ user.name }}</span>
-                        <span class="text-gold-300">{{ user.roleLabel }}</span>
-                    </p>
-                    <LogoutButton variant="light" />
-                </div>
+        <AdminMobileNavigation v-if="!isDesktop" />
+
+        <div class="flex min-w-0 flex-1 flex-col" :inert="isMobileNavigationOpen || undefined">
+            <AdminTopbar :breadcrumbs="breadcrumbs" />
+
+            <div v-if="!isDesktop" class="flex flex-col gap-3 px-4 pt-4 md:flex-row md:items-center md:justify-between md:px-7 md:pt-5">
+                <AdminBreadcrumbs :items="breadcrumbs" />
+                <AdminEventSelector block class="md:w-auto md:max-w-[320px]" />
             </div>
-        </header>
 
-        <main id="contenido" tabindex="-1" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none sm:px-6 sm:py-12">
-            <slot />
-        </main>
+            <main
+                id="contenido"
+                tabindex="-1"
+                class="flex-1 px-4 pt-5 pb-8 focus:outline-none md:px-7 md:pt-6 lg:px-9 lg:pt-[30px] lg:pb-10"
+            >
+                <div class="mx-auto w-full max-w-[1440px]">
+                    <slot />
+                </div>
+            </main>
 
-        <BrandFooter variant="light" />
+            <BrandFooter variant="admin" />
+        </div>
     </div>
 </template>

@@ -88,6 +88,159 @@
     }
 }
 
+/*
+|--------------------------------------------------------------------------
+| Área administrativa (ADMIN-01A)
+|--------------------------------------------------------------------------
+|
+| Valores tomados de las referencias D01 de Claude Design. Los colores se
+| exponen como utilidades `*-admin-*` que leen variables CSS definidas en
+| `.admin-shell`: el tema oscuro solo cambia las variables y nunca sale
+| del contenedor administrativo (login, portada e invitaciones no se ven
+| afectados). Ajustes mínimos de contraste documentados junto al valor.
+|
+*/
+@theme {
+    --radius-admin-card: 14px;
+    --radius-admin-control: 9px;
+    --radius-admin-item: 8px;
+}
+
+@theme inline {
+    --color-admin-canvas: var(--admin-canvas);
+    --color-admin-surface: var(--admin-surface);
+    --color-admin-hover: var(--admin-hover);
+    --color-admin-border: var(--admin-border);
+    --color-admin-border-strong: var(--admin-border-strong);
+    --color-admin-divider: var(--admin-divider);
+    --color-admin-ink: var(--admin-ink);
+    --color-admin-ink-muted: var(--admin-ink-muted);
+    --color-admin-ink-subtle: var(--admin-ink-subtle);
+    --color-admin-label: var(--admin-label);
+    --color-admin-accent: var(--admin-accent);
+    --color-admin-primary: var(--admin-primary);
+    --color-admin-on-primary: var(--admin-on-primary);
+    --color-admin-success: var(--admin-success);
+    --color-admin-warning: var(--admin-warning);
+    --color-admin-alert: var(--admin-alert);
+    --color-admin-pill: var(--admin-pill);
+    --color-admin-pill-ink: var(--admin-pill-ink);
+    --color-admin-role: var(--admin-role);
+    --color-admin-role-ink: var(--admin-role-ink);
+    --color-admin-sidebar: var(--admin-sidebar);
+    --color-admin-sidebar-ink: var(--admin-sidebar-ink);
+    --color-admin-sidebar-muted: var(--admin-sidebar-muted);
+    --color-admin-sidebar-group: var(--admin-sidebar-group);
+    --color-admin-sidebar-active: var(--admin-sidebar-active);
+    --color-admin-sidebar-line: var(--admin-sidebar-line);
+    --color-admin-avatar: var(--admin-avatar);
+    --color-admin-sidebar-edge: var(--admin-sidebar-edge);
+    --color-admin-gold: #d4af37;
+
+    --shadow-admin-card: var(--admin-shadow-card);
+    --shadow-admin-pop: var(--admin-shadow-pop);
+    --shadow-admin-tip: var(--admin-shadow-tip);
+}
+
+@layer base {
+    .admin-shell {
+        color-scheme: light;
+
+        --admin-canvas: #f4efe6;
+        --admin-surface: #fffcf5;
+        --admin-hover: #f4efe6;
+        --admin-border: #e3daca;
+        --admin-border-strong: #cfc4ae;
+        --admin-divider: #ede6d8;
+        --admin-ink: #14281d;
+        --admin-ink-muted: #5b6b5f;
+        /* D01 usa #6F7A70 (4.3:1 sobre #FFFCF5); se oscurece a 4.9:1. */
+        --admin-ink-subtle: #667168;
+        /* D01 usa #8A7A4E (4.1:1 en 11 px); se oscurece a 5.2:1. */
+        --admin-label: #7a6b3f;
+        --admin-accent: #c9a24a;
+        /* Foco en superficies claras: #8A6A1E de D01 (4.4:1 sobre crema). */
+        --admin-focus: #8a6a1e;
+        --admin-focus-surface: #8a6a1e;
+        --admin-primary: #14281d;
+        --admin-on-primary: #f4efe6;
+        --admin-success: #3a5a40;
+        --admin-warning: #8a3a2e;
+        --admin-alert: #b5524a;
+        --admin-pill: #f1eadb;
+        --admin-pill-ink: #6b5a2a;
+        --admin-role: #e6efe3;
+        --admin-role-ink: #2e4a35;
+
+        --admin-sidebar: #14281d;
+        --admin-sidebar-ink: #d9d2c3;
+        --admin-sidebar-muted: #a9b8a4;
+        --admin-sidebar-group: #b9a46a;
+        --admin-sidebar-active: #e9cb7a;
+        --admin-sidebar-line: rgb(212 175 55 / 0.18);
+        --admin-sidebar-edge: transparent;
+        --admin-avatar: #3a5a40;
+
+        --admin-shadow-card: 0 1px 2px rgb(20 40 29 / 0.05);
+        --admin-shadow-pop: 0 12px 28px rgb(20 40 29 / 0.16);
+        --admin-shadow-tip: 0 6px 16px rgb(20 40 29 / 0.25);
+    }
+
+    .admin-shell[data-admin-theme='dark'] {
+        color-scheme: dark;
+
+        --admin-canvas: #14281d;
+        --admin-surface: #1b3022;
+        --admin-hover: #223a2c;
+        --admin-border: #2f4a38;
+        --admin-border-strong: #3f5c48;
+        --admin-divider: #2f4a38;
+        --admin-ink: #f4efe6;
+        --admin-ink-muted: #b9c4b5;
+        --admin-ink-subtle: #9fb09f;
+        --admin-label: #d4af37;
+        --admin-accent: #d4af37;
+        --admin-focus: #e9cb7a;
+        --admin-focus-surface: #e9cb7a;
+        --admin-primary: #d4af37;
+        --admin-on-primary: #14281d;
+        --admin-success: #7fa383;
+        --admin-warning: #e39b8f;
+        --admin-alert: #e0857b;
+        --admin-pill: #3a2f14;
+        --admin-pill-ink: #e9cb7a;
+        --admin-role: #223a2c;
+        --admin-role-ink: #b9d6b4;
+
+        --admin-sidebar: #0f1f16;
+        --admin-sidebar-ink: #c9d3c4;
+        --admin-sidebar-muted: #9fb09f;
+        --admin-sidebar-group: #b9a46a;
+        --admin-sidebar-active: #e9cb7a;
+        --admin-sidebar-line: rgb(212 175 55 / 0.2);
+        --admin-sidebar-edge: #2f4a38;
+        --admin-avatar: #3a5a40;
+
+        --admin-shadow-card: 0 1px 2px rgb(0 0 0 / 0.18);
+        --admin-shadow-pop: 0 14px 32px rgb(0 0 0 / 0.35);
+        --admin-shadow-tip: 0 6px 16px rgb(0 0 0 / 0.4);
+    }
+
+    .admin-sidebar-region {
+        --admin-focus: #e9cb7a;
+    }
+
+    /* Paneles claros/oscuros abiertos desde la barra verde. */
+    .admin-popover {
+        --admin-focus: var(--admin-focus-surface);
+    }
+
+    .admin-shell :focus-visible {
+        outline-color: var(--admin-focus);
+        outline-offset: 2px;
+    }
+}
+
 @layer base {
     html {
         -webkit-text-size-adjust: 100%;
