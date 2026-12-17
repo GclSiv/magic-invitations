@@ -2,7 +2,7 @@
 
 Plataforma de invitaciones digitales interactivas, personalizables y administrables, pensada para compartirse principalmente por WhatsApp y optimizada para dispositivos móviles.
 
-> **Estado actual: fase CORE-02 (autenticación, autorización y seguridad).** Existen la fundación técnica de CORE-01, el acceso administrativo con sesiones, roles globales, recuperación de contraseña y un panel provisional. Ninguna funcionalidad de eventos, invitados, confirmaciones ni gestión de usuarios está implementada todavía.
+> **Estado actual: fase EVENT-01 (backend de eventos).** Existen la fundación técnica de CORE-01, la autenticación y autorización de CORE-02 y el backend JSON de administración de eventos (sin vistas todavía; ver [docs/EVENT-01.md](docs/EVENT-01.md)). Invitados, confirmaciones, publicación y gestión de usuarios no están implementados.
 
 ## Stack tecnológico
 
@@ -217,7 +217,9 @@ Limitaciones actuales:
 
 - El correo SMTP real no está configurado (local usa `log`).
 - No hay gestión de usuarios desde la interfaz: las cuentas adicionales y los cambios de rol se harán en una fase posterior.
-- No existen eventos ni asignaciones por evento; colaboradores y recepcionistas no tienen permisos efectivos.
+- No existen asignaciones por evento; colaboradores y recepcionistas no tienen permisos efectivos sobre eventos.
 - No se verifica la contraseña contra filtraciones públicas (`uncompromised`) para no depender de un servicio externo.
 
-Pendiente (fases posteriores): administración de eventos, usuarios, plantillas, multimedia, invitaciones por familia, confirmaciones, acompañantes, pases QR, libro de deseos, experiencias interactivas y contenido privado.
+Implementado (EVENT-01, solo backend): eventos en borrador con ubicaciones, participantes, itinerario, regalos, configuración, secciones, archivado, restauración, duplicación y progreso de preparación, expuestos como endpoints JSON en `/admin/eventos` (contratos en [docs/EVENT-01.md](docs/EVENT-01.md)). Las migraciones de eventos quedan pendientes de ejecutar en desarrollo (`php artisan migrate`).
+
+Pendiente (fases posteriores): vistas administrativas de eventos (ADMIN-01), usuarios, plantillas, multimedia, invitaciones por familia, confirmaciones, acompañantes, pases QR, libro de deseos, experiencias interactivas y contenido privado.
